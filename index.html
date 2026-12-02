@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NOX — Never Blink</title>
+<meta name="description" content="NOX — feline-grade AI night vision for perimeters that never sleep.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mona+Sans:wght@400..900&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: cold, predatory, cinematic — a security product that stares back.
+IDEA: the page behaves like a night-surveillance feed locking onto a target.
+PICTURE: the black cat's amber stare, the NOX ONE camera, thermal footage.
+COLOUR and TYPE: black field, white type, one amber accent; Mona Sans Black / Geist / Geist Mono.
+LAYOUT: 1920 design grid scaled with --s, 80px margins, edge-to-edge bands, rounded "lip" transitions.
+*/
+:root{
+  --s:calc(min(100vw,2560px)/1920);
+  --k:#050505;--w:#fff;--a:#F59E33;--p:#EDEAE4;--red:#FF4533;
+  --m:80;
+  --mono:"Geist Mono",ui-monospace,monospace;
+  --sans:"Geist",system-ui,sans-serif;
+  --disp:"Mona Sans","Geist",system-ui,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;min-width:0;margin:0;padding:0}
+html{background:var(--k)}
+html.lenis,html.lenis body{height:auto}
+.lenis.lenis-smooth{scroll-behavior:auto!important}
+body{background:var(--k);color:var(--w);font:400 calc(18*var(--s))/1.5 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased}
+img{display:block;max-width:100%}
+a{color:inherit;text-decoration:none}
+button,input{font:inherit;color:inherit;background:none;border:0}
+.mono{font:500 calc(12*var(--s))/1.3 var(--mono);letter-spacing:.12em;text-transform:uppercase}
+.amber{color:var(--a)}
+.disp{font-family:var(--disp);font-weight:900;letter-spacing:-.04em;line-height:.84;text-transform:uppercase}
+.glass{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(28px);-webkit-backdrop-filter:blur(28px)}
+.wrap{padding-inline:calc(var(--m)*var(--s))}
+.line{display:block;overflow:hidden;padding-bottom:.04em}
+.btn{display:inline-flex;align-items:center;gap:calc(16*var(--s));border-radius:999px;font-weight:600;font-size:calc(16*var(--s));min-height:44px;cursor:pointer;transition:transform .4s cubic-bezier(.2,.8,.2,1)}
+.btn:hover{transform:translateY(-2px)}
+.btn-a{background:var(--a);color:var(--k);padding:calc(8*var(--s)) calc(8*var(--s)) calc(8*var(--s)) calc(26*var(--s))}
+.btn-w{background:var(--w);color:var(--k);padding:calc(8*var(--s)) calc(8*var(--s)) calc(8*var(--s)) calc(22*var(--s))}
+.btn .ic{display:grid;place-items:center;width:calc(40*var(--s));height:calc(40*var(--s));min-width:30px;min-height:30px;border-radius:50%;background:var(--k);color:var(--a);transition:transform .4s}
+.btn-w .ic{color:var(--w)}
+.btn:hover .ic{transform:rotate(-45deg)}
+.btn-g{padding:calc(17*var(--s)) calc(24*var(--s));font-weight:500}
+:focus-visible{outline:2px solid var(--a);outline-offset:3px}
+
+/* cursor */
+.cur{position:fixed;left:0;top:0;z-index:90;pointer-events:none;width:38px;height:38px;margin:-19px 0 0 -19px;border:1px solid rgba(255,255,255,.7);border-radius:50%;mix-blend-mode:difference;transition:width .3s,height .3s,margin .3s,background .3s}
+.cur::before,.cur::after{content:"";position:absolute;background:#fff;left:50%;top:50%}
+.cur::before{width:1px;height:8px;transform:translate(-50%,-50%)}
+.cur::after{width:8px;height:1px;transform:translate(-50%,-50%)}
+.cur span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:500 10px var(--mono);letter-spacing:.1em;color:#000;opacity:0;transition:opacity .2s}
+.cur.big{width:84px;height:84px;margin:-42px 0 0 -42px;background:#fff}
+.cur.big::before,.cur.big::after{opacity:0}
+.cur.big span{opacity:1}
+@media (hover:none){.cur{display:none}}
+
+/* preloader */
+.pre{position:fixed;inset:0;z-index:100;background:var(--k);display:grid;place-items:center;--rx:0%;--ry:0%;
+ -webkit-mask:radial-gradient(ellipse var(--rx) var(--ry) at 50% 50%,transparent 98%,#000 100%);mask:radial-gradient(ellipse var(--rx) var(--ry) at 50% 50%,transparent 98%,#000 100%)}
+.pre-in{display:grid;justify-items:center;gap:22px}
+.pre svg{width:120px}
+.pre .mono{font-size:12px;opacity:.7}
+.pre-bar{width:180px;height:1px;background:rgba(255,255,255,.15);overflow:hidden}
+.pre-bar i{display:block;height:100%;width:0;background:var(--a)}
+
+/* ---------- HERO ---------- */
+.hero{position:relative;height:max(100svh,calc(1080*var(--s)));overflow:hidden;background:var(--k)}
+.hero-media{position:absolute;inset:0}
+.hero-media img,.hero-media canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hero-media canvas{opacity:0;transition:opacity .6s}
+.hero-media.gl canvas{opacity:1}
+.ov-b{position:absolute;left:0;right:0;bottom:0;height:62%;background:linear-gradient(180deg,transparent,rgba(0,0,0,.6) 50%,rgba(0,0,0,.95))}
+.ov-t{position:absolute;left:0;right:0;top:0;height:22%;background:linear-gradient(180deg,rgba(0,0,0,.75),transparent)}
+.grid-l{position:absolute;inset:0;pointer-events:none;display:flex;justify-content:space-between;padding-inline:calc(80*var(--s))}
+.grid-l i{width:1px;background:rgba(255,255,255,.06)}
+.hdr{position:fixed;top:0;left:0;right:0;z-index:60;display:flex;align-items:center;justify-content:space-between;padding:calc(44*var(--s)) calc(80*var(--s)) 0;pointer-events:none;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.hdr>*{pointer-events:auto}
+.hdr.hide{transform:translateY(-140%)}
+.logo{display:flex;align-items:center;gap:calc(12*var(--s));font:900 calc(32*var(--s))/1 var(--disp);letter-spacing:-.02em}
+.logo svg{width:calc(40*var(--s));min-width:28px}
+.nav{position:absolute;left:50%;transform:translateX(-50%);display:flex;gap:4px;padding:6px;border-radius:999px}
+.nav a{padding:calc(10*var(--s)) calc(18*var(--s));border-radius:999px;font-size:calc(14*var(--s));font-weight:500;opacity:.75;transition:background .3s,opacity .3s}
+.nav a.on,.nav a:hover{background:rgba(255,255,255,.14);opacity:1}
+.acts{display:flex;align-items:center;gap:calc(24*var(--s));font-size:calc(14*var(--s));font-weight:500}
+.acts .btn{font-size:calc(14*var(--s))}
+.live{position:absolute;left:50%;top:calc(140*var(--s));transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:calc(8*var(--s)) calc(14*var(--s));border-radius:999px;font-size:calc(11*var(--s));white-space:nowrap}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--red);animation:rec 1.2s steps(2) infinite}
+@keyframes rec{50%{opacity:.15}}
+.brk{position:absolute;width:calc(290*var(--s));height:calc(210*var(--s))}
+.brk svg{width:100%;height:100%;overflow:visible}
+.brk .chip{position:absolute;left:0;bottom:calc(100% + 18*var(--s));display:flex;gap:8px;align-items:center;padding:calc(6*var(--s)) calc(10*var(--s));border-radius:6px;font-size:calc(10*var(--s));white-space:nowrap}
+.brk .chip i{width:5px;height:5px;border-radius:50%;background:var(--a)}
+.stats{position:absolute;left:calc(80*var(--s));top:calc(210*var(--s));width:calc(220*var(--s))}
+.stats div{border-top:1px solid rgba(255,255,255,.14);padding:calc(14*var(--s)) 0}
+.stats b{display:block;font:700 calc(34*var(--s))/1.1 var(--disp);letter-spacing:-.03em}
+.stats span{font-size:calc(10*var(--s));opacity:.6}
+.card{position:absolute;left:calc(1520*var(--s));top:calc(200*var(--s));width:calc(320*var(--s));padding:calc(14*var(--s));border-radius:calc(20*var(--s));display:grid;gap:calc(14*var(--s))}
+.card .row{display:flex;justify-content:space-between;align-items:center;font-size:calc(10*var(--s))}
+.card .th{height:calc(146*var(--s));border-radius:calc(12*var(--s));overflow:hidden}
+.card .th img{width:100%;height:100%;object-fit:cover;object-position:30% 45%;transform:scale(1.25)}
+.card .tt{display:flex;justify-content:space-between;font-weight:600;font-size:calc(16*var(--s))}
+.card .tt b{font:700 calc(16*var(--s)) var(--disp);color:var(--a)}
+.bar{height:4px;border-radius:4px;background:rgba(255,255,255,.14);overflow:hidden}
+.bar i{display:block;height:100%;width:98%;background:var(--a);border-radius:4px;transform-origin:left}
+.card small{font:400 calc(10*var(--s)) var(--mono);letter-spacing:.04em;opacity:.55}
+.h1{position:absolute;inset:0;pointer-events:none;font-size:calc(300*var(--s))}
+.h1 .l1{position:absolute;left:calc(62*var(--s));top:calc(498*var(--s))}
+.h1 .l2{position:absolute;right:calc(62*var(--s));top:calc(762*var(--s))}
+.dotA{color:var(--a)}
+.intro{position:absolute;right:calc(80*var(--s));top:calc(540*var(--s));width:max-content;max-width:calc(480*var(--s));z-index:3;display:grid;gap:calc(26*var(--s))}
+.intro p{font-size:calc(18*var(--s));opacity:.88;max-width:calc(400*var(--s))}
+.ctas{display:flex;gap:12px}.ctas>*{flex:none}
+.badge{position:absolute;left:calc(80*var(--s));top:calc(820*var(--s));width:calc(150*var(--s));height:calc(150*var(--s))}
+.badge svg{width:100%;height:100%;animation:spin 14s linear infinite}
+.badge a{position:absolute;inset:29%;border-radius:50%;background:var(--a);display:grid;place-items:center;color:var(--k);font-size:calc(24*var(--s));font-weight:600}
+@keyframes spin{to{transform:rotate(360deg)}}
+.marq{position:absolute;left:0;right:0;bottom:0;height:calc(57*var(--s));background:var(--a);color:var(--k);overflow:hidden;display:flex;align-items:center}
+.marq-t{display:flex;gap:calc(28*var(--s));white-space:nowrap;font:800 calc(18*var(--s))/1 var(--disp);letter-spacing:-.01em;text-transform:uppercase;animation:mq 30s linear infinite;padding-left:calc(28*var(--s))}
+/*m*/.marq-t>*{flex:none}
+@keyframes mq{to{transform:translateX(-50%)}}
+
+/* ---------- MANIFESTO ---------- */
+.man{position:relative;background:var(--a);color:var(--k);padding:calc(84*var(--s)) calc(80*var(--s)) calc(150*var(--s))}
+.sec-h{display:flex;justify-content:space-between;align-items:center;padding-bottom:calc(28*var(--s));border-bottom:1px solid rgba(5,5,5,.25)}
+.stmt{font-size:calc(156*var(--s));margin-top:calc(66*var(--s));display:grid;gap:calc(14*var(--s))}
+.stmt .r{display:flex;align-items:center;gap:calc(28*var(--s));line-height:.9}
+.stmt .r2{padding-left:calc(250*var(--s))}.stmt .r4{padding-left:calc(480*var(--s))}
+.pill{width:calc(300*var(--s));height:calc(128*var(--s));border-radius:999px;overflow:hidden;flex:none}
+.pill img{width:100%;height:100%;object-fit:cover}
+.sticker{position:absolute;right:calc(124*var(--s));top:calc(620*var(--s));width:calc(176*var(--s));height:calc(176*var(--s));border-radius:50%;background:var(--k);color:var(--a);display:grid;place-items:center;text-align:center;font:800 calc(20*var(--s))/1.1 var(--disp);letter-spacing:-.01em;transform:rotate(-14deg)}
+.inst-h{margin-top:calc(90*var(--s))}
+.inst{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(40*var(--s));margin-top:calc(28*var(--s))}
+.inst article{border-top:1px solid var(--k);padding-top:calc(24*var(--s));display:grid;gap:calc(18*var(--s))}
+.inst .top{display:flex;justify-content:space-between}
+.inst h3{font:700 calc(38*var(--s))/1.05 var(--disp);letter-spacing:-.03em}
+.inst p{font-size:calc(17*var(--s));opacity:.78;max-width:calc(440*var(--s))}
+.lip-b{position:absolute;left:0;right:0;bottom:-1px;height:calc(64*var(--s));background:var(--k);border-radius:calc(56*var(--s)) calc(56*var(--s)) 0 0}
+.lip-t{position:absolute;left:0;right:0;top:-1px;height:calc(56*var(--s));background:var(--k);border-radius:0 0 calc(56*var(--s)) calc(56*var(--s))}
+
+/* ---------- VISION ---------- */
+.vis{position:relative;height:max(100svh,calc(1080*var(--s)));overflow:hidden;touch-action:pan-y;--p:50%}
+.vis .lay{position:absolute;inset:0}
+.vis .lay img{width:100%;height:100%;object-fit:cover}
+.vis .dark{clip-path:inset(0 calc(100% - var(--p)) 0 0)}
+.vis .dark img{filter:brightness(.18) saturate(0) contrast(1.1)}
+.vis .grad{position:absolute;left:0;right:0;bottom:0;height:46%;background:linear-gradient(180deg,transparent,rgba(8,0,20,.75));pointer-events:none}
+.handle{position:absolute;top:0;bottom:0;left:var(--p);width:2px;margin-left:-1px;background:#fff;z-index:3;cursor:ew-resize}
+.handle b{position:absolute;top:50%;left:50%;width:calc(72*var(--s));height:calc(72*var(--s));min-width:52px;min-height:52px;transform:translate(-50%,-50%);border-radius:50%;background:#fff;color:var(--k);display:grid;place-items:center;font-size:13px;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+.vis .t1{position:absolute;left:calc(74*var(--s));top:calc(150*var(--s));font-size:calc(150*var(--s));z-index:2;pointer-events:none}
+.vis .t1 .dim{opacity:.22}
+.vis .t2{position:absolute;right:calc(62*var(--s));top:calc(780*var(--s));font-size:calc(124*var(--s));text-align:right;z-index:2;pointer-events:none}
+.vis .lab{position:absolute;left:calc(80*var(--s));top:calc(70*var(--s));z-index:2}
+.vchip{position:absolute;top:calc(64*var(--s));z-index:2;display:flex;align-items:center;gap:10px;padding:calc(8*var(--s)) calc(14*var(--s));border-radius:999px;font-size:calc(11*var(--s));white-space:nowrap}
+.vchip i{width:7px;height:7px;border-radius:50%}
+.tmp{position:absolute;z-index:1;display:flex;align-items:center;gap:6px;pointer-events:none}
+.tmp svg{width:calc(44*var(--s))}
+.tmp span{background:rgba(5,5,5,.75);padding:4px 8px;border-radius:4px;font-size:calc(11*var(--s))}
+.vis .hint{position:absolute;left:calc(80*var(--s));bottom:calc(50*var(--s));opacity:.55;font-size:calc(15*var(--s));z-index:2}
+
+/* ---------- HARDWARE ---------- */
+.hw{position:relative;height:calc(1300*var(--s));overflow:hidden}
+.hw .og{position:absolute;left:50%;top:calc(600*var(--s));transform:translate(-50%,-50%);font-size:calc(340*var(--s));color:transparent;-webkit-text-stroke:2px rgba(255,255,255,.12);white-space:nowrap;line-height:.9;z-index:1}
+.hw .dev{position:absolute;left:calc(510*var(--s));top:calc(230*var(--s));width:calc(900*var(--s));height:calc(900*var(--s))}
+.hw .dev img{width:100%;height:100%;-webkit-mask:radial-gradient(circle at 50% 50%,#000 62%,transparent 71%);mask:radial-gradient(circle at 50% 50%,#000 62%,transparent 71%)}
+.hw .glow{position:absolute;left:calc(705*var(--s));top:calc(180*var(--s));width:calc(700*var(--s));height:calc(700*var(--s));border-radius:50%;background:radial-gradient(circle,rgba(245,128,25,.35),transparent 70%);mix-blend-mode:screen;opacity:.5}
+.hw .lines{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
+.co{position:absolute;z-index:3;display:grid;gap:6px}
+.co b{font-weight:600;font-size:calc(16*var(--s))}
+.co span{font-size:calc(11*var(--s));opacity:.55}
+.co.r{text-align:right;transform:translateX(-100%)}
+.hw .head{position:absolute;left:calc(80*var(--s));top:calc(90*var(--s));display:grid;gap:calc(12*var(--s));z-index:3}
+.hw h2{font:700 calc(64*var(--s))/1 var(--disp);letter-spacing:-.04em}
+.hw .desc{position:absolute;left:calc(1440*var(--s));top:calc(96*var(--s));width:calc(400*var(--s));opacity:.75;z-index:3}
+.specs{position:absolute;left:calc(80*var(--s));top:calc(1150*var(--s));display:flex;z-index:3}
+.specs div{width:calc(260*var(--s));padding-right:calc(28*var(--s))}
+.specs div+div{border-left:1px solid rgba(255,255,255,.16);padding-left:calc(28*var(--s))}
+.specs b{display:block;font:700 calc(44*var(--s))/1.1 var(--disp);letter-spacing:-.03em}
+.specs span{font-size:calc(11*var(--s));opacity:.55}
+.hw .po{position:absolute;right:calc(80*var(--s));top:calc(1168*var(--s));z-index:3}
+
+/* ---------- THREAT ---------- */
+.thr{position:relative;padding:calc(60*var(--s)) calc(80*var(--s)) calc(60*var(--s))}
+.thr-top{display:flex;justify-content:space-between;align-items:flex-start}
+.thr h2{font-size:calc(132*var(--s));line-height:.88;margin-left:calc(-4*var(--s))}
+.thr .side{width:calc(400*var(--s));display:grid;gap:calc(20*var(--s));margin-top:calc(20*var(--s))}
+.thr .side p{opacity:.8}
+.feed{position:relative;margin-top:calc(60*var(--s));height:calc(820*var(--s));border-radius:calc(28*var(--s));overflow:hidden}
+.feed>img{width:100%;height:100%;object-fit:cover;filter:contrast(1.12) saturate(1.05)}
+.feed .vg{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.65))}
+.scan{position:absolute;left:0;right:0;top:0;height:calc(90*var(--s));background:linear-gradient(180deg,rgba(245,158,51,0),rgba(245,158,51,.22));border-bottom:2px solid var(--a);transform:translateY(-100%)}
+.bx{position:absolute;border:2px solid var(--a);opacity:0}
+.bx.d{border-style:dashed;border-color:var(--red)}
+.bx em{position:absolute;bottom:100%;left:-2px;font:500 calc(11*var(--s))/1 var(--mono);letter-spacing:.08em;font-style:normal;color:var(--k);background:var(--a);padding:calc(6*var(--s)) calc(10*var(--s));white-space:nowrap}
+.bx.d em{background:var(--red)}
+.bx i{position:absolute;width:8px;height:8px;background:var(--a)}
+.bx.d i{background:var(--red)}
+.bx i:nth-of-type(1){left:-5px;top:-5px}.bx i:nth-of-type(2){right:-5px;top:-5px}.bx i:nth-of-type(3){left:-5px;bottom:-5px}.bx i:nth-of-type(4){right:-5px;bottom:-5px}
+.fcam{position:absolute;top:calc(24*var(--s));right:calc(24*var(--s));display:flex;gap:10px;align-items:center;padding:calc(8*var(--s)) calc(14*var(--s));border-radius:999px;font-size:calc(11*var(--s))}
+.alert{position:absolute;right:calc(24*var(--s));bottom:calc(24*var(--s));padding:calc(20*var(--s)) calc(22*var(--s));border-radius:calc(20*var(--s));display:grid;gap:10px;opacity:0}
+.alert b{font:900 calc(72*var(--s))/1 var(--disp);letter-spacing:-.04em}
+.alert b small{font:700 calc(28*var(--s)) var(--disp);opacity:.7;margin-left:6px}
+.alert p{font-size:calc(14*var(--s));opacity:.75}
+.tl{position:relative;margin-top:calc(56*var(--s));display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.tl .trk{position:absolute;left:0;right:0;top:0;height:2px;background:rgba(255,255,255,.15)}
+.tl .prg{position:absolute;left:0;top:0;height:2px;width:100%;background:linear-gradient(90deg,rgba(245,158,51,.2),var(--a));transform:scaleX(0);transform-origin:left}
+.tl .st{position:relative;padding-top:calc(26*var(--s));display:grid;gap:6px}
+.tl .st:last-child{text-align:right;justify-items:end}
+.tl .st::before{content:"";position:absolute;top:-6px;left:0;width:14px;height:14px;border-radius:50%;border:2px solid var(--a);background:var(--k);transition:background .3s}
+.tl .st:last-child::before{left:auto;right:0}
+.tl .st.on::before{background:var(--a)}
+.tl .st div{display:flex;gap:12px;align-items:center}
+.tl .st:last-child div{flex-direction:row}
+.tl b{font:700 calc(22*var(--s)) var(--disp);letter-spacing:-.02em}
+.tl p{font-size:calc(14*var(--s));opacity:.6}
+
+/* ---------- CAPABILITIES ---------- */
+.cap{position:relative;padding:calc(100*var(--s)) calc(80*var(--s)) calc(80*var(--s))}
+.cap:before{content:"";position:absolute;left:calc(80*var(--s));right:calc(80*var(--s));top:calc(40*var(--s));height:1px;background:rgba(255,255,255,.12)}
+.cap .h{font-size:calc(150*var(--s));margin-top:calc(14*var(--s))}
+.cap .h .l2{text-align:right}
+.cap .ip{position:absolute;left:calc(80*var(--s));top:calc(302*var(--s));width:calc(380*var(--s));opacity:.75}
+.bento{display:grid;grid-template-columns:860fr 430fr 430fr;grid-template-rows:calc(310*var(--s)) calc(310*var(--s));gap:calc(20*var(--s));margin-top:calc(90*var(--s));perspective:1400px}
+.tile{position:relative;border-radius:calc(24*var(--s));overflow:hidden;transform-style:preserve-3d;will-change:transform}
+.tile>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform 1.2s cubic-bezier(.2,.8,.2,1)}
+.tile:hover>img{transform:scale(1.06)}
+.tile .sh{position:absolute;inset:0;background:linear-gradient(180deg,transparent 35%,rgba(0,0,0,.85))}
+.tile .gl{position:absolute;inset:0;background:radial-gradient(circle at var(--gx,50%) var(--gy,50%),rgba(245,158,51,.25),transparent 45%);opacity:0;transition:opacity .4s;mix-blend-mode:screen}
+.tile:hover .gl{opacity:1}
+.tile .tg{position:absolute;left:calc(24*var(--s));top:calc(24*var(--s));padding:calc(6*var(--s)) calc(12*var(--s));border-radius:999px;font-size:calc(11*var(--s))}
+.tile .ar{position:absolute;right:calc(24*var(--s));top:calc(24*var(--s));width:calc(46*var(--s));height:calc(46*var(--s));min-width:34px;min-height:34px;border-radius:50%;background:#fff;color:var(--k);display:grid;place-items:center;font-weight:600;transition:transform .4s}
+.tile:hover .ar{transform:rotate(45deg)}
+.tile .bt{position:absolute;left:calc(28*var(--s));bottom:calc(28*var(--s));display:grid;gap:8px;max-width:calc(380*var(--s))}
+.tile h3{font:700 calc(36*var(--s))/1.05 var(--disp);letter-spacing:-.03em}
+.tile p{font-size:calc(15*var(--s));opacity:.7}
+.t1{grid-row:span 2}.t4{grid-column:span 2}
+.t1>img{object-position:70% 45%}
+.net{background:var(--a);color:var(--k);padding:calc(28*var(--s))}
+.net .num{position:absolute;left:calc(22*var(--s));top:calc(120*var(--s));font:900 calc(104*var(--s))/1 var(--disp);letter-spacing:-.05em}
+.net small{position:absolute;left:calc(28*var(--s));bottom:calc(28*var(--s));font-weight:500;font-size:calc(16*var(--s));opacity:.8}
+.net .pul{position:absolute;right:calc(28*var(--s));top:calc(30*var(--s));width:10px;height:10px;border-radius:50%;background:var(--k);animation:pul 1.6s infinite}
+@keyframes pul{0%{box-shadow:0 0 0 0 rgba(5,5,5,.5)}100%{box-shadow:0 0 0 14px rgba(5,5,5,0)}}
+
+/* ---------- USE CASES ---------- */
+.uc{position:relative;padding:calc(96*var(--s)) calc(80*var(--s)) calc(56*var(--s))}
+.uc .h{font-size:calc(176*var(--s));margin-top:calc(18*var(--s))}
+.uc .h .l2{text-align:right}
+.uc .ip{position:absolute;left:calc(80*var(--s));top:calc(318*var(--s));width:calc(380*var(--s));opacity:.7}
+.panels{display:flex;gap:calc(20*var(--s));height:calc(700*var(--s));margin-top:calc(110*var(--s))}
+.pnl{position:relative;flex:1 1 0;border-radius:calc(28*var(--s));overflow:hidden;cursor:pointer;transition:flex-grow .9s cubic-bezier(.7,0,.2,1)}
+.pnl.on{flex-grow:2.78}
+.pnl>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform 1.4s cubic-bezier(.2,.8,.2,1),filter .6s;filter:brightness(.85)}
+.pnl.on>img{filter:none;transform:scale(1.03)}
+.pnl .sh{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.1),rgba(0,0,0,.9))}
+.pnl .tg{position:absolute;left:calc(28*var(--s));top:calc(28*var(--s));padding:calc(7*var(--s)) calc(12*var(--s));border-radius:999px;font-size:calc(11*var(--s))}
+.pnl .kpi{position:absolute;right:calc(28*var(--s));top:calc(28*var(--s));padding:calc(7*var(--s)) calc(12*var(--s));border-radius:999px;font-size:calc(11*var(--s));background:var(--a);color:var(--k);opacity:0;transition:opacity .4s}
+.pnl .pl{position:absolute;right:calc(28*var(--s));top:calc(24*var(--s));width:calc(48*var(--s));height:calc(48*var(--s));min-width:36px;min-height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.5);display:grid;place-items:center;font-size:20px;transition:opacity .4s}
+.pnl.on .kpi{opacity:1}.pnl.on .pl{opacity:0}
+.pnl .vt{position:absolute;left:calc(40*var(--s));bottom:calc(40*var(--s));font:700 calc(48*var(--s))/1 var(--disp);letter-spacing:-.03em;white-space:nowrap;transform-origin:left bottom;transform:rotate(-90deg) translateY(100%);transition:opacity .4s}
+.pnl.on .vt{opacity:0}
+.pnl .info{position:absolute;left:calc(36*var(--s));right:calc(36*var(--s));bottom:calc(36*var(--s));display:flex;justify-content:space-between;align-items:flex-end;gap:20px;opacity:0;transform:translateY(20px);transition:opacity .5s,transform .6s;pointer-events:none}
+.pnl.on .info{opacity:1;transform:none;transition-delay:.35s;pointer-events:auto}
+.pnl .info>div{display:grid;gap:14px;max-width:calc(560*var(--s))}
+.pnl h3{font:700 calc(56*var(--s))/1 var(--disp);letter-spacing:-.04em;white-space:nowrap}
+.pnl .info p{font-size:calc(17*var(--s));opacity:.75}
+.mets{display:flex;gap:calc(28*var(--s));padding-top:8px}
+.mets b{display:block;font:700 calc(28*var(--s)) var(--disp);letter-spacing:-.03em}
+.mets span{font-size:calc(10*var(--s));opacity:.55}
+.det{position:absolute;left:47.8%;top:53.7%;width:4.4%;height:13%;border:1.5px solid var(--a)}
+.det em{position:absolute;bottom:100%;left:-1px;background:var(--a);color:var(--k);font:500 9px var(--mono);font-style:normal;padding:3px 6px;white-space:nowrap}
+.uc-f{display:flex;justify-content:space-between;align-items:center;margin-top:calc(36*var(--s))}
+
+/* ---------- NUMBERS ---------- */
+.num-s{position:relative;background:var(--p);color:var(--k);padding:calc(130*var(--s)) calc(80*var(--s)) calc(150*var(--s))}
+.num-s h2{font:700 calc(64*var(--s))/1.1 var(--disp);letter-spacing:-.04em;margin-top:calc(12*var(--s))}
+.nrow{position:relative;border-top:1px solid rgba(5,5,5,.2);height:calc(310*var(--s));display:flex;align-items:center}
+.nrow:first-of-type{margin-top:calc(46*var(--s))}
+.nrow .ix{position:absolute;left:0;top:calc(20*var(--s))}
+.nrow .n{font-size:calc(310*var(--s));letter-spacing:-.06em;line-height:.82;white-space:nowrap}
+.nrow.L .n{margin-left:calc(60*var(--s))}
+.nrow.R{justify-content:flex-end}
+.nrow .meta{position:absolute;top:calc(70*var(--s));width:calc(360*var(--s));display:grid;gap:10px}
+.nrow.L .meta{right:0}.nrow.R .meta{left:calc(60*var(--s))}
+.nrow .meta p{opacity:.7}
+.nrow .pt{width:calc(420*var(--s));height:calc(180*var(--s));border-radius:999px;overflow:hidden;margin-right:calc(40*var(--s))}
+.nrow .pt img{width:100%;height:100%;object-fit:cover}
+
+/* ---------- CTA + FOOTER ---------- */
+.cta{position:relative;padding:calc(90*var(--s)) calc(80*var(--s)) 0;overflow:hidden}
+.cta .big{font-size:calc(300*var(--s));margin-top:calc(14*var(--s))}
+.cta .l1{margin-left:calc(-10*var(--s))}
+.cta .l2{text-align:right;margin-right:calc(-18*var(--s))}
+.unseen{background:linear-gradient(rgba(255,170,80,.28),rgba(255,170,80,.28)),url(assets/cat-front.jpg) 50% 45%/120% auto;background-blend-mode:screen;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:1.5px rgba(255,255,255,.45)}
+.cta-row{display:flex;justify-content:space-between;align-items:center;margin-top:calc(40*var(--s));gap:20px;flex-wrap:wrap}
+.cap-f{display:flex;align-items:center;gap:8px;padding:6px 6px 6px calc(24*var(--s));border-radius:999px;width:min(100%,calc(560*var(--s)))}
+.cap-f input{flex:1;font-size:16px;min-height:44px;outline:none}
+.cap-f input::placeholder{color:rgba(255,255,255,.5)}
+.cap-f .btn{padding:calc(16*var(--s)) calc(24*var(--s));white-space:nowrap}
+.cap-ok{color:var(--a);font-size:calc(15*var(--s));min-height:1.5em}
+.foot{margin-top:calc(110*var(--s));border-top:1px solid rgba(255,255,255,.14);padding-top:calc(64*var(--s));display:grid;grid-template-columns:680fr 280fr 280fr 280fr 240fr}
+.foot h4{font:700 calc(46*var(--s))/1.04 var(--disp);letter-spacing:-.03em}
+.foot ul{list-style:none;display:grid;gap:14px;align-content:start;font-weight:500;font-size:calc(16*var(--s))}
+.foot li a{opacity:.8;transition:opacity .3s,color .3s}
+.foot li a:hover{opacity:1;color:var(--a)}
+.foot .mono{margin-bottom:6px}
+.meta-r{display:flex;justify-content:space-between;margin-top:calc(80*var(--s));font-size:calc(11*var(--s));opacity:.5;gap:16px;flex-wrap:wrap}
+.wm{position:relative;margin-top:calc(70*var(--s));height:calc(560*var(--s));overflow:hidden}
+.wm-in{display:flex;justify-content:center;font:900 calc(742*var(--s))/1 var(--disp);letter-spacing:-.04em;margin-left:calc(-10*var(--s))}
+.wm-o{display:inline-block;margin:0 .01em}.wm-o svg{display:inline-block;height:var(--cap,.71em);width:auto;vertical-align:baseline;overflow:visible}.slit{transform-box:fill-box;transform-origin:50% 50%;transition:transform .5s cubic-bezier(.2,.8,.2,1)}.wm:hover .slit{transform:translateX(var(--dx,0px)) scaleX(2.2)}
+
+/* ---------- MOBILE ---------- */
+@media (max-width:820px){
+  :root{--s:calc(100vw/820)}
+  body{font-size:16px}
+  .nav,.acts a:first-child{display:none}
+  .hero{height:auto;min-height:100svh;padding:120px 20px 90px;display:flex;flex-direction:column;justify-content:flex-end}
+  .hero-media img{object-position:50% 30%}
+  .brk,.stats,.card,.badge,.grid-l{display:none}
+  .live{top:84px;font-size:10px}
+  .h1{position:relative;z-index:3;font-size:25vw;margin-bottom:28px}
+  .intro{position:relative!important;z-index:3}
+  .det{display:none}
+  .h1 .l1,.h1 .l2{position:static;display:block}
+  .h1 .l2{text-align:right}
+  .intro{position:static;width:auto;max-width:none;gap:18px}
+  .ctas{flex-wrap:wrap}
+  .intro p{font-size:16px;max-width:none}
+  .marq{height:44px}.marq-t{font-size:14px}
+  .man{padding:60px 20px 100px}
+  .sec-h>:nth-child(2){display:none}
+  .stmt{font-size:11.5vw}
+  .stmt .r2,.stmt .r4{padding-left:0}
+  .stmt .r{flex-wrap:wrap;gap:10px}
+  .pill{width:30vw;height:12vw}
+  .sticker{position:relative;right:auto;top:auto;margin:30px 0 0 auto;width:120px;height:120px;font-size:15px}
+  .inst{grid-template-columns:1fr;gap:30px}
+  .inst h3{font-size:28px}.inst p{font-size:16px;max-width:none}
+  .vis{height:80svh}
+  .vis .t1{font-size:13vw;left:20px;top:110px}
+  .vis .t2{font-size:10.5vw;right:20px;top:auto;bottom:70px}
+  .vchip{display:none}.vis .lab{left:20px;top:60px}
+  .hw{height:auto;padding:70px 20px 50px;display:grid;gap:30px}
+  .hw .head,.hw .desc,.specs,.hw .po{position:static;width:auto}
+  .hw .og,.hw .lines,.co,.hw .glow{display:none}
+  .hw .dev{position:relative;left:auto;top:auto;width:100%;height:auto;aspect-ratio:1}
+  .hw h2{font-size:42px}
+  .specs{flex-wrap:wrap;row-gap:20px}.specs div{width:50%}.specs div:nth-child(3){border-left:0;padding-left:0}
+  .specs b{font-size:32px}
+  .thr{padding:60px 20px}
+  .thr-top{flex-direction:column;gap:20px}.thr .side{width:auto}
+  .thr h2{font-size:15vw}
+  .feed{height:70vw}
+  .bx em{font-size:8px}
+  .alert{transform:scale(.8);transform-origin:right bottom}
+  .tl{grid-template-columns:1fr 1fr;row-gap:30px}
+  .tl .st:last-child{text-align:left;justify-items:start}.tl .st:last-child::before{left:0;right:auto}
+  .cap,.uc{padding:60px 20px}
+  .cap .h,.uc .h{font-size:13.5vw}
+  .cap .ip,.uc .ip{position:static;width:auto;margin-top:20px}
+  .bento{grid-template-columns:1fr;grid-template-rows:none;grid-auto-rows:280px}
+  .t1,.t4{grid-row:auto;grid-column:auto}
+  .tile h3{font-size:28px}.tile p{font-size:15px;max-width:none}
+  .net .num{font-size:80px}
+  .panels{flex-direction:column;height:auto;margin-top:40px}
+  .pnl{flex:none;height:480px}
+  .pnl .vt,.pnl .pl{display:none}
+  .pnl .info{opacity:1;transform:none;flex-direction:column;align-items:flex-start;pointer-events:auto}
+  .pnl .kpi{opacity:1}
+  .pnl h3{font-size:34px;white-space:normal}.pnl .info p{font-size:15px}
+  .uc-f{flex-direction:column;align-items:flex-start;gap:14px}
+  .num-s{padding:90px 20px 110px}
+  .num-s h2{font-size:34px}
+  .nrow{height:auto;flex-direction:column;align-items:flex-start;padding:40px 0 30px;gap:16px}
+  .nrow .n{font-size:26vw;margin:0!important}
+  .nrow .meta{position:static;width:auto}
+  .nrow.R{align-items:flex-end}.nrow.R .meta{align-self:flex-start}
+  .nrow .pt{display:none}
+  .cta{padding:70px 20px 0}
+  .cta .big{font-size:21vw}
+  .foot{grid-template-columns:1fr 1fr;row-gap:36px}
+  .foot h4{grid-column:span 2;font-size:32px}
+  .foot ul{font-size:15px}
+  .wm{height:44vw}
+}
+@media (prefers-reduced-motion:reduce){
+  .badge svg,.marq-t,.dot,.net .pul{animation:none}
+  .pre{display:none}
+}
+</style>
+</head>
+<body>
+<div class="pre" aria-hidden="true">
+  <div class="pre-in">
+    <svg viewBox="0 0 40 24"><path d="M1 12C7 3 14 1 20 1s13 2 19 11c-6 9-13 11-19 11S7 21 1 12Z" fill="#F59E33"/><path class="pre-slit" d="M20 3c-2.5 4-2.5 14 0 18 2.5-4 2.5-14 0-18Z" fill="#050505"/></svg>
+    <div class="pre-bar"><i></i></div>
+    <div class="mono"><span class="pre-n">000</span> · CALIBRATING NIGHT VISION</div>
+  </div>
+</div>
+<div class="cur"><span>DRAG</span></div>
+
+<header class="hdr" id="top-hdr">
+  <a class="logo" href="#top" data-go="#top" aria-label="NOX home">
+    <svg viewBox="0 0 40 24"><path d="M1 12C7 3 14 1 20 1s13 2 19 11c-6 9-13 11-19 11S7 21 1 12Z" fill="#F59E33"/><path d="M20 3c-2.5 4-2.5 14 0 18 2.5-4 2.5-14 0-18Z" fill="#050505"/></svg>NOX
+  </a>
+  <nav class="nav glass" aria-label="Sections">
+    <a href="#vision" data-go="#vision">Vision</a><a href="#hardware" data-go="#hardware">Hardware</a><a href="#response" data-go="#response">Response</a><a href="#use-cases" data-go="#use-cases">Use cases</a><a href="#proof" data-go="#proof">Proof</a>
+  </nav>
+  <div class="acts">
+    <a href="#demo" data-go="#demo">Sign in</a>
+    <a class="btn btn-w" href="#demo" data-go="#demo">Book a demo <span class="ic">↗</span></a>
+  </div>
+</header>
+
+<main>
+<!-- 01 HERO -->
+<section class="hero" id="top">
+  <div class="hero-media">
+    <img src="assets/hero-cat.jpg" alt="A black cat with amber eyes staring straight at the camera">
+    <canvas aria-hidden="true"></canvas>
+  </div>
+  <div class="ov-b"></div><div class="ov-t"></div>
+  <div class="grid-l" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="live glass mono"><i class="dot"></i><span>REC · CAM 07 · <span class="clock">02:17:43</span> · 0.001 LUX</span></div>
+  <div class="brk mono" style="left:calc(530*var(--s));top:calc(280*var(--s))"><div class="chip glass"><i></i><span class="scr">TARGET_L · LOCKED · 98.4%</span></div><svg viewBox="0 0 290 210" fill="none"><path class="brk-c" d="M1 26V1h25M264 1h25v25M289 184v25h-25M26 209H1v-25" stroke="#fff" stroke-opacity=".9" stroke-width="1.5"/><circle cx="145" cy="105" r="14" stroke="#F59E33" stroke-width="1.2"/><path d="M145 83v6M145 121v6M123 105h6M161 105h6" stroke="#F59E33" stroke-width="1.2"/></svg></div>
+  <div class="brk mono" style="left:calc(1171*var(--s));top:calc(280*var(--s))"><div class="chip glass"><i></i><span class="scr">TARGET_R · PUPIL Δ0.3</span></div><svg viewBox="0 0 290 210" fill="none"><path class="brk-c" d="M1 26V1h25M264 1h25v25M289 184v25h-25M26 209H1v-25" stroke="#fff" stroke-opacity=".9" stroke-width="1.5"/><circle cx="145" cy="105" r="14" stroke="#F59E33" stroke-width="1.2"/><path d="M145 83v6M145 121v6M123 105h6M161 105h6" stroke="#F59E33" stroke-width="1.2"/></svg></div>
+  <div class="stats">
+    <div><b data-count="0.001" data-dec="3">0.001</b><span class="mono">LUX · SEES IN DARK</span></div>
+    <div><b data-count="40" data-suf="ms">40ms</b><span class="mono">THREAT RESPONSE</span></div>
+    <div><b>24/7</b><span class="mono">NEVER SLEEPS</span></div>
+  </div>
+  <div class="card glass">
+    <div class="row mono"><span style="opacity:.7">NOX ONE · UNIT 07</span><span class="amber">SECTOR B</span></div>
+    <div class="th"><img src="assets/device-insitu.jpg" alt="NOX ONE camera mounted on a wet concrete wall at night"></div>
+    <div class="tt"><span>Watching Sector B</span><b>99.98%</b></div>
+    <div class="bar"><i></i></div>
+    <small>412 nights online · Thermal + IR fusion</small>
+  </div>
+  <h1 class="h1 disp"><span class="l1 line"><span class="sp">NEVER</span></span><span class="l2 line"><span class="sp">BLINK<span class="dotA">.</span></span></span></h1>
+  <div class="intro">
+    <span class="mono amber">[ 01 ] — Night intelligence</span>
+    <p>Feline-grade AI vision for perimeters that never sleep. NOX sees in near-total darkness — and reacts before a threat knows it's been seen.</p>
+    <div class="ctas">
+      <a class="btn btn-a" href="#demo" data-go="#demo">Book a night demo <span class="ic">→</span></a>
+      <a class="btn btn-g glass" href="#vision" data-go="#vision">▶&nbsp; Watch it see · 0:42</a>
+    </div>
+  </div>
+  <div class="badge">
+    <svg viewBox="0 0 150 150" aria-hidden="true"><defs><path id="cp" d="M75 75m-60 0a60 60 0 1 1 120 0a60 60 0 1 1-120 0"/></defs><circle cx="75" cy="75" r="74" fill="none" stroke="rgba(255,255,255,.16)"/><text font-family="Geist Mono" font-size="10.5" letter-spacing="3" fill="#fff"><textPath href="#cp">SCROLL · ENTER THE NIGHT · SCROLL · ENTER THE NIGHT ·</textPath></text></svg>
+    <a href="#manifesto" data-go="#manifesto" aria-label="Scroll down">↓</a>
+  </div>
+  <div class="marq" aria-hidden="true"><div class="marq-t"></div></div>
+</section>
+
+<!-- 02 MANIFESTO -->
+<section class="man" id="manifesto">
+  <div class="sec-h mono"><span>(02) — Manifesto</span><span style="opacity:.7">How NOX sees in the dark</span><span>02 / 09</span></div>
+  <h2 class="stmt disp">
+    <span class="r"><span class="line"><span class="sp">We taught</span></span><span class="pill"><img src="assets/eye-side.jpg" alt="" style="object-position:70% 36%"></span></span>
+    <span class="r r2"><span class="line"><span class="sp">Machines to</span></span></span>
+    <span class="r"><span class="line"><span class="sp">See like</span></span><span class="pill"><img src="assets/claw.jpg" alt="" style="object-position:68% 25%"></span><span class="line"><span class="sp">A</span></span></span>
+    <span class="r r4"><span class="line"><span class="sp">Predator.</span></span></span>
+  </h2>
+  <div class="sticker">PREDATOR<br>GRADE<br>AI ✦</div>
+  <div class="mono inst-h">↳ Three instincts, one system</div>
+  <div class="inst">
+    <article><div class="top mono"><span>01</span><span>↗</span></div><h3>Thermal + IR fusion</h3><p>Two spectrums, one image. NOX blends heat signatures with infrared to read a scene the way a cat's eye does.</p></article>
+    <article><div class="top mono"><span>02</span><span>↗</span></div><h3>Pupil-adaptive optics</h3><p>Sensors that dilate and contract in microseconds — from moonless fields to floodlit gates.</p></article>
+    <article><div class="top mono"><span>03</span><span>↗</span></div><h3>Predictive instinct</h3><p>Trained on 40M nights of footage, NOX anticipates movement before it becomes intent.</p></article>
+  </div>
+  <div class="lip-b"></div>
+</section>
+
+<!-- 03 VISION -->
+<section class="vis" id="vision" data-cursor="DRAG">
+  <div class="lay"><img src="assets/thermal.jpg" alt="Thermal camera view of a cat's face"></div>
+  <div class="lay dark"><img src="assets/hero-cat.jpg" alt="The same scene as the human eye sees it: almost total darkness"></div>
+  <div class="grad"></div>
+  <div class="tmp mono" style="left:calc(1226*var(--s));top:calc(448*var(--s))"><svg viewBox="0 0 44 44" fill="none"><circle cx="22" cy="22" r="10" stroke="#fff" stroke-width="1.5"/><path d="M22 0v8M22 36v8M0 22h8M36 22h8" stroke="#fff" stroke-width="1.5"/></svg><span>38.9°C · EYE_R</span></div>
+  <div class="tmp mono" style="left:calc(1538*var(--s));top:calc(148*var(--s))"><svg viewBox="0 0 44 44" fill="none"><circle cx="22" cy="22" r="10" stroke="#fff" stroke-width="1.5"/><path d="M22 0v8M22 36v8M0 22h8M36 22h8" stroke="#fff" stroke-width="1.5"/></svg><span>31.2°C · EAR</span></div>
+  <div class="tmp mono" style="left:calc(1088*var(--s));top:calc(668*var(--s))"><svg viewBox="0 0 44 44" fill="none"><circle cx="22" cy="22" r="10" stroke="#fff" stroke-width="1.5"/><path d="M22 0v8M22 36v8M0 22h8M36 22h8" stroke="#fff" stroke-width="1.5"/></svg><span>36.4°C · MUZZLE</span></div>
+  <span class="mono amber lab">(03) — Vision</span>
+  <div class="vchip glass mono" style="right:calc(1000*var(--s))"><i style="background:#888"></i>Human eye · 0.001 lux · 3% visible</div>
+  <div class="vchip glass mono" style="left:calc(1000*var(--s))"><i style="background:var(--a)"></i>NOX · Thermal + IR · 100% visible</div>
+  <h2 class="t1 disp"><span class="line"><span class="sp">You see</span></span><span class="line dim"><span class="sp">Nothing.</span></span></h2>
+  <h2 class="t2 disp"><span class="line"><span class="sp">NOX sees</span></span><span class="line"><span class="sp">Everything<span class="dotA">.</span></span></span></h2>
+  <div class="handle" role="slider" tabindex="0" aria-label="Compare human vision with NOX vision" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><b>◀ ▶</b></div>
+  <span class="hint">Drag to compare →</span>
+</section>
+
+<!-- 04 HARDWARE -->
+<section class="hw" id="hardware">
+  <div class="og disp" aria-hidden="true">NOX ONE</div>
+  <div class="glow"></div>
+  <div class="dev"><img src="assets/device.jpg" alt="NOX ONE: a matte black sphere camera with an amber cat-eye lens on a wall arm"></div>
+  <svg class="lines" viewBox="0 0 1920 1300" preserveAspectRatio="none" fill="none" aria-hidden="true">
+    <g stroke="#fff" stroke-opacity=".45"><path class="ln" d="M1055 529L1180 420H1400"/><path class="ln" d="M1228 590L1330 700H1480"/><path class="ln" d="M1110 322L1200 230H1400"/><path class="ln" d="M703 828L600 930H420"/></g>
+    <g class="pts"><circle cx="1055" cy="529" r="5" fill="#F59E33"/><circle cx="1228" cy="590" r="5" fill="#F59E33"/><circle cx="1110" cy="322" r="5" fill="#F59E33"/><circle cx="703" cy="828" r="5" fill="#F59E33"/>
+    <circle cx="1055" cy="529" r="12" stroke="#F59E33" stroke-opacity=".5"/><circle cx="1228" cy="590" r="12" stroke="#F59E33" stroke-opacity=".5"/><circle cx="1110" cy="322" r="12" stroke="#F59E33" stroke-opacity=".5"/><circle cx="703" cy="828" r="12" stroke="#F59E33" stroke-opacity=".5"/></g>
+  </svg>
+  <div class="co" style="left:calc(1412*var(--s));top:calc(396*var(--s))"><b>01 — Slit-pupil lens</b><span class="mono">f/0.95 · sees at 0.001 lux</span></div>
+  <div class="co" style="left:calc(1492*var(--s));top:calc(676*var(--s))"><b>02 — Amber IR halo</b><span class="mono">940 nm · invisible to humans</span></div>
+  <div class="co" style="left:calc(1412*var(--s));top:calc(206*var(--s))"><b>03 — Obsidian shell</b><span class="mono">IP68 · −40°C to +60°C</span></div>
+  <div class="co r" style="left:calc(408*var(--s));top:calc(906*var(--s))"><b>04 — One-bolt mount</b><span class="mono">Installs in 6 minutes</span></div>
+  <div class="head"><span class="mono amber">(04) — The hardware</span><h2>Meet NOX ONE.</h2></div>
+  <p class="desc">A camera that doesn't watch — it stares. Obsidian shell, slit-pupil optics and nine neural models in a body the size of a grapefruit.</p>
+  <div class="specs">
+    <div><b>f/0.95</b><span class="mono">Aperture</span></div>
+    <div><b data-count="4" data-suf="K">4K</b><span class="mono">Night resolution</span></div>
+    <div><b data-count="9">9</b><span class="mono">Neural models</span></div>
+    <div><b data-count="6" data-suf=" MIN">6 MIN</b><span class="mono">Install time</span></div>
+  </div>
+  <a class="btn btn-a po" href="#demo" data-go="#demo">Pre-order · from $1,490 <span class="ic">→</span></a>
+</section>
+
+<!-- 05 THREAT RESPONSE -->
+<section class="thr" id="response">
+  <div class="thr-top">
+    <h2 class="disp"><span class="line"><span class="sp">Faster than</span></span><span class="line"><span class="sp">A strike<span class="dotA">.</span></span></span></h2>
+    <div class="side"><span class="mono amber">(05) — Threat response</span><p>From the first flicker of movement to lights, sirens and a guard's phone buzzing — NOX closes the loop faster than a cat can swipe.</p><span class="mono">↳ 40 ms end-to-end</span></div>
+  </div>
+  <div class="feed">
+    <img src="assets/claw.jpg" alt="Snarling black cat striking at the camera with its claws out">
+    <div class="vg"></div>
+    <div class="scan"></div>
+    <div class="bx d" style="left:1.4%;top:16.5%;width:52.8%;height:78%"><em class="scr">THREAT VECTOR · CLAW · 0.97</em><i></i><i></i><i></i><i></i></div>
+    <div class="bx" style="left:46%;top:5.9%;width:43.2%;height:84.1%"><em class="scr">HOSTILE · FELIS CATUS · 99.1%</em><i></i><i></i><i></i><i></i></div>
+    <div class="fcam glass mono"><i class="dot"></i>REC · CAM 12 · SECTOR D · <span class="clock">02:18:07</span></div>
+    <div class="alert glass"><span class="mono amber">⚠ Threat classified</span><b><span class="ms">12</span><small>ms</small></b><p>Floodlights on · Guard notified · Gate locked</p></div>
+  </div>
+  <div class="tl">
+    <div class="trk"></div><div class="prg"></div>
+    <div class="st"><div><span class="mono amber">00 ms</span><b>Detect</b></div><p>Movement in 0.001 lux</p></div>
+    <div class="st"><div><span class="mono amber">12 ms</span><b>Classify</b></div><p>Species, intent, vector</p></div>
+    <div class="st"><div><span class="mono amber">28 ms</span><b>Predict</b></div><p>Next 3 seconds of motion</p></div>
+    <div class="st"><div><span class="mono amber">40 ms</span><b>Respond</b></div><p>Lights · alarm · guard</p></div>
+  </div>
+</section>
+
+<!-- 06 CAPABILITIES -->
+<section class="cap" id="capabilities">
+  <span class="mono amber">(06) — Capabilities</span>
+  <h2 class="h disp"><span class="line"><span class="sp">One system.</span></span><span class="line l2"><span class="sp">Nine lives<span class="dotA">.</span></span></span></h2>
+  <p class="ip">Every NOX unit runs nine independent vision models. If one goes dark, eight keep watching.</p>
+  <div class="bento">
+    <article class="tile t1"><img src="assets/iris.jpg" alt="Extreme close-up of a slit pupil"><div class="sh"></div><div class="gl"></div><span class="tg glass mono">01 · Optics</span><span class="ar">↗</span><div class="bt"><h3>Pupil-adaptive optics</h3><p>A sensor that narrows to a slit in floodlight and opens wide in a moonless field.</p></div></article>
+    <article class="tile net"><span class="mono">(Live) network</span><i class="pul"></i><span class="num" data-count="1200" data-suf="+">1,200+</span><small>facilities guarded every night</small></article>
+    <article class="tile"><img src="assets/cat-front.jpg" alt="Black cat face, frontal"><div class="sh"></div><div class="gl"></div><span class="tg glass mono">02 · ID</span><span class="ar">↗</span><div class="bt"><h3>Face &amp; gait ID</h3><p>Recognises who belongs — even in silhouette.</p></div></article>
+    <article class="tile t4"><img src="assets/cat-duo.jpg" alt="Black cat standing in the dark"><div class="sh"></div><div class="gl"></div><span class="tg glass mono">03 · Patrol</span><span class="ar">↗</span><div class="bt"><h3>Silent patrol mode</h3><p>Zero light, zero sound, zero blind spots.</p></div></article>
+  </div>
+</section>
+
+<!-- 07 USE CASES -->
+<section class="uc" id="use-cases">
+  <div style="display:flex;justify-content:space-between" class="mono"><span class="amber">(07) — Use cases</span><span>07 / 09</span></div>
+  <h2 class="h disp"><span class="line"><span class="sp">Wherever</span></span><span class="line l2"><span class="sp">The dark is<span class="dotA">.</span></span></span></h2>
+  <p class="ip">Twelve kilometres of fence or one front door — NOX scales from a single unit to a citywide mesh.</p>
+  <div class="panels">
+    <article class="pnl on" tabindex="0" data-cursor="OPEN">
+      <img src="assets/uc-logistics.jpg" alt="Container yard at night under amber floodlights">
+      <div class="sh"></div>
+      <div class="det"><em>HUMAN · 97%</em></div>
+      <span class="tg glass mono">01 · Logistics</span><span class="kpi mono">−83% incidents</span><span class="pl">+</span>
+      <span class="vt">Logistics yards</span>
+      <div class="info"><div><h3>Logistics yards</h3><p>Containers create a maze of shadows. NOX maps every lane and flags movement that doesn't belong — before a seal is cut.</p><div class="mets"><div><b>12 km</b><span class="mono">Fence</span></div><div><b>38</b><span class="mono">Units</span></div><div><b>0</b><span class="mono">Blind spots</span></div></div></div><a class="btn btn-w" href="#demo" data-go="#demo">Read the case <span class="ic">→</span></a></div>
+    </article>
+    <article class="pnl" tabindex="0" data-cursor="OPEN">
+      <img src="assets/uc-energy.jpg" alt="Perimeter fence with amber lights across an energy field at night">
+      <div class="sh"></div>
+      <span class="tg glass mono">02 · Energy</span><span class="kpi mono">24 km watched</span><span class="pl">+</span>
+      <span class="vt">Energy perimeters</span>
+      <div class="info"><div><h3>Energy perimeters</h3><p>Solar fields and substations stretch past any guard's line of sight. NOX turns every fence post into a sentry.</p><div class="mets"><div><b>24 km</b><span class="mono">Perimeter</span></div><div><b>64</b><span class="mono">Units</span></div><div><b>40ms</b><span class="mono">Response</span></div></div></div><a class="btn btn-w" href="#demo" data-go="#demo">Read the case <span class="ic">→</span></a></div>
+    </article>
+    <article class="pnl" tabindex="0" data-cursor="OPEN">
+      <img src="assets/uc-estate.jpg" alt="Modern villa at night with a reflecting pool">
+      <div class="sh"></div>
+      <span class="tg glass mono">03 · Estates</span><span class="kpi mono">Silent mode</span><span class="pl">+</span>
+      <span class="vt">Private estates</span>
+      <div class="info"><div><h3>Private estates</h3><p>No floodlights, no humming boxes on the façade. NOX watches the garden quietly and only speaks when it should.</p><div class="mets"><div><b>6</b><span class="mono">Units</span></div><div><b>0</b><span class="mono">False alarms / mo</span></div><div><b>24/7</b><span class="mono">Watch</span></div></div></div><a class="btn btn-w" href="#demo" data-go="#demo">Read the case <span class="ic">→</span></a></div>
+    </article>
+  </div>
+  <div class="uc-f"><span class="mono" style="opacity:.55">↳ Also: ports · farms · data centres · border lines</span><a href="#demo" data-go="#demo">All use cases →</a></div>
+</section>
+
+<!-- 08 NUMBERS -->
+<section class="num-s" id="proof">
+  <div class="lip-t"></div>
+  <div style="display:flex;justify-content:space-between" class="mono"><span>(08) — By night, in numbers</span><span>08 / 09</span></div>
+  <h2>Proof, not promises.</h2>
+  <div class="nrow L"><span class="ix mono">01</span><span class="n disp" data-count="0.001" data-dec="3">0.001</span><div class="meta"><span class="mono">Lux</span><p>The light of a starless field. NOX still reads a face from 40 metres.</p></div></div>
+  <div class="nrow R"><span class="ix mono">02</span><div class="meta"><span class="mono">Response</span><p>Faster than a cat's swipe — about a tenth of a human blink.</p></div><span class="n disp"><span data-count="40">40</span><span class="amber">MS</span></span></div>
+  <div class="nrow L"><span class="ix mono">03</span><span class="n disp"><span data-count="99.1" data-dec="1">99.1</span><span class="amber">%</span></span><div class="meta"><span class="mono">Accuracy</span><p>Threat classification on 2.4M audited night events in 2026.</p></div></div>
+  <div class="nrow R"><span class="ix mono">04</span><div class="meta"><span class="mono">Sleep</span><p>Nine models, hot-swapped. When one rests, eight stay awake.</p></div><div class="pt"><img src="assets/thermal.jpg" alt=""></div><span class="n disp">0</span></div>
+  <div class="lip-b"></div>
+</section>
+
+<!-- 09 CTA + FOOTER -->
+<section class="cta" id="demo">
+  <span class="mono amber">(09) — Get started</span>
+  <h2 class="big disp"><span class="line l1"><span class="sp">See the</span></span><span class="line l2"><span class="sp unseen">Unseen.</span></span></h2>
+  <div class="cta-row">
+    <span class="mono" style="opacity:.6">( Ready when the lights go out )</span>
+    <div>
+      <form class="cap-f glass" novalidate>
+        <label for="em" class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Work email</label>
+        <input id="em" type="email" placeholder="your@company.com" autocomplete="email" required>
+        <button class="btn btn-a" type="submit">Book a night demo →</button>
+      </form>
+      <p class="cap-ok" aria-live="polite"></p>
+    </div>
+  </div>
+  <footer>
+    <div class="foot">
+      <h4>Built for the hours<br>nobody watches.</h4>
+      <ul><li class="mono amber">Platform</li><li><a href="#vision" data-go="#vision">Night vision</a></li><li><a href="#response" data-go="#response">Threat AI</a></li><li><a href="#hardware" data-go="#hardware">NOX ONE</a></li><li><a href="#demo">Developer API</a></li></ul>
+      <ul><li class="mono amber">Company</li><li><a href="#top" data-go="#top">About</a></li><li><a href="#manifesto" data-go="#manifesto">Night Lab</a></li><li><a href="#demo">Careers</a></li><li><a href="#demo">Press kit</a></li></ul>
+      <ul><li class="mono amber">Social</li><li><a href="https://www.instagram.com/bilan.valentyn/">Instagram ↗</a></li><li><a href="https://www.behance.net/1d002c84">Behance ↗</a></li><li><a href="#demo">X / Twitter ↗</a></li><li><a href="#demo">LinkedIn ↗</a></li></ul>
+      <ul><li class="mono amber">HQ</li><li>Kyiv, Ukraine</li><li>night@nox.systems</li><li>+380 44 000 0000</li></ul>
+    </div>
+    <div class="meta-r mono"><span>© 2026 NOX Systems</span><span>Privacy · Terms · Security</span><span>Concept — Valentyn Bilan</span></div>
+    <div class="wm" aria-hidden="true"><div class="wm-in"><span>N</span><span class="wm-o"><svg viewBox="0 0 780 720"><defs><radialGradient id="ir"><stop offset="0" stop-color="#FFD273"/><stop offset="1" stop-color="#F58C1F"/></radialGradient><clipPath id="ic"><ellipse cx="390" cy="360" rx="170" ry="232"/></clipPath></defs><ellipse cx="390" cy="360" rx="388" ry="358" fill="#F59E33"/><ellipse class="eye" cx="390" cy="360" rx="170" ry="232" fill="url(#ir)"/><g clip-path="url(#ic)"><path class="slit" d="M390 140C350 230 350 490 390 580C430 490 430 230 390 140Z" fill="#050505"/></g></svg></span><span>X</span></div></div>
+  </footer>
+</section>
+</main>
+
+<script src="js/gsap.min.js"></script>
+<script src="js/ScrollTrigger.min.js"></script>
+<script src="js/ScrambleTextPlugin.min.js"></script>
+<script src="js/lenis.min.js"></script>
+<script>
+{
+const $=(s,c=document)=>c.querySelector(s),$$=(s,c=document)=>[...c.querySelectorAll(s)];
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const DESK=matchMedia('(min-width: 821px)').matches;
+const hasG=typeof gsap!=='undefined';
+
+/* marquee */
+const words=["Sees in 0.001 lux","40 ms response","Thermal + IR fusion","Never sleeps","Feline-grade AI","Zero blind spots"];
+const mq=words.map(w=>`<span>${w}</span><span>✦</span>`).join('');
+$('.marq-t').innerHTML=mq+mq+mq+mq;
+
+/* live clocks */
+let sec=2*3600+17*60+43;
+const clocks=$$('.clock');
+setInterval(()=>{sec++;clocks.forEach((c,i)=>{const t=sec+(i?24:0);c.textContent=[t/3600|0,(t/60|0)%60,t%60].map(n=>String(n).padStart(2,'0')).join(':')})},1000);
+
+/* email form */
+$('.cap-f').addEventListener('submit',e=>{e.preventDefault();const v=$('#em').value.trim(),ok=$('.cap-ok');
+ ok.textContent=/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)?"You're on the list. We'll call after dark.":"Enter a valid work email.";});
+
+/* use-case panels */
+const pnls=$$('.pnl');
+const act=p=>{pnls.forEach(x=>x.classList.toggle('on',x===p))};
+pnls.forEach(p=>{p.addEventListener('mouseenter',()=>DESK&&act(p));p.addEventListener('click',()=>act(p));p.addEventListener('focus',()=>act(p));});
+
+/* vision slider */
+const vis=$('.vis'),hd=$('.handle');let drag=false;
+const setP=v=>{v=Math.max(3,Math.min(97,v));vis.style.setProperty('--p',v+'%');hd.setAttribute('aria-valuenow',Math.round(v));};
+const fromEv=e=>{const r=vis.getBoundingClientRect();setP((e.clientX-r.left)/r.width*100)};
+vis.addEventListener('pointerdown',e=>{drag=true;vis.dataset.touched=1;fromEv(e);vis.setPointerCapture(e.pointerId)});
+vis.addEventListener('pointermove',e=>{if(drag)fromEv(e)});
+vis.addEventListener('pointerup',()=>drag=false);
+hd.addEventListener('keydown',e=>{const v=parseFloat(getComputedStyle(vis).getPropertyValue('--p'))||50;if(e.key==='ArrowLeft')setP(v-5);if(e.key==='ArrowRight')setP(v+5)});
+
+/* tiles tilt */
+$$('.tile').forEach(t=>{t.addEventListener('pointermove',e=>{if(!DESK||RM)return;const r=t.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+ t.style.transform=`rotateY(${(x-.5)*8}deg) rotateX(${(.5-y)*8}deg)`;t.style.setProperty('--gx',x*100+'%');t.style.setProperty('--gy',y*100+'%')});
+ t.addEventListener('pointerleave',()=>{t.style.transform=''})});
+
+/* cursor */
+const cur=$('.cur'),curL=$('span',cur);
+if(matchMedia('(hover:hover)').matches){
+ let cx=innerWidth/2,cy=innerHeight/2,tx=cx,ty=cy;
+ addEventListener('pointermove',e=>{tx=e.clientX;ty=e.clientY;const z=e.target.closest('[data-cursor]');cur.classList.toggle('big',!!z);if(z)curL.textContent=z.dataset.cursor});
+ const loop=()=>{cx+=(tx-cx)*.2;cy+=(ty-cy)*.2;cur.style.transform=`translate(${cx}px,${cy}px)`;requestAnimationFrame(loop)};loop();
+}
+
+/* footer eye follows cursor */
+const slit=$('.slit');
+addEventListener('pointermove',e=>{const r=$('.wm-o').getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)return;
+ const dx=Math.max(-1,Math.min(1,(e.clientX-(r.left+r.width/2))/innerWidth*2));slit.style.setProperty('--dx',(dx*95)+'px');if(!$('.wm:hover'))slit.style.transform=`translateX(${dx*95}px)`;else slit.style.transform='';});
+document.fonts&&document.fonts.ready.then(()=>{const c=document.createElement('canvas').getContext('2d');c.font='900 200px "Mona Sans"';const m=c.measureText('N');if(m.actualBoundingBoxAscent)document.documentElement.style.setProperty('--cap',(m.actualBoundingBoxAscent/200).toFixed(3)+'em')});
+
+/* ---------- WebGL hero ---------- */
+let hero={blink:0,scroll:0};
+(function gl(){
+ const cv=$('.hero-media canvas'),img=$('.hero-media img');
+ const g=cv.getContext('webgl',{antialias:false,premultipliedAlpha:false});if(!g||RM)return;
+ const vs=`attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}`;
+ const fs=`precision highp float;varying vec2 v;uniform sampler2D t;uniform vec2 res,img,m;uniform float time,blink,scr,hov;
+ vec2 S(){float r=res.x/res.y,i=img.x/img.y;return r>i?vec2(1.,i/r):vec2(r/i,1.);}
+ void main(){vec2 s=S();vec2 uv=v;uv=(uv-.5)*(1.-scr*.12)+.5;uv.y+=scr*.04;
+  vec2 a=vec2(res.x/res.y,1.);float d=distance(uv*a,m*a);float f=smoothstep(.38,0.,d)*hov;
+  uv+=(m-uv)*f*.05;
+  vec2 c=(uv-.5)*s+.5;float ca=.0007+.004*f;
+  vec3 col=vec3(texture2D(t,c+vec2(ca,0.)).r,texture2D(t,c).g,texture2D(t,c-vec2(ca,0.)).b);
+  float am=smoothstep(.18,.5,col.r-col.b);col+=am*col*(.25+.25*sin(time*1.7));
+  float eyeY=.5+(.628-.5)/s.y;float open=1.-blink;
+  float lid=smoothstep(open*.75,open*.75+.03,abs(v.y-eyeY));col*=1.-lid*blink;
+  col*=1.-.25*length((v-.5)*vec2(1.2,1.));
+  gl_FragColor=vec4(col,1.);}`;
+ const sh=(ty,src)=>{const s=g.createShader(ty);g.shaderSource(s,src);g.compileShader(s);return s};
+ const pr=g.createProgram();g.attachShader(pr,sh(g.VERTEX_SHADER,vs));g.attachShader(pr,sh(g.FRAGMENT_SHADER,fs));g.linkProgram(pr);
+ if(!g.getProgramParameter(pr,g.LINK_STATUS))return;g.useProgram(pr);
+ const b=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,b);g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),g.STATIC_DRAW);
+ const pl=g.getAttribLocation(pr,'p');g.enableVertexAttribArray(pl);g.vertexAttribPointer(pl,2,g.FLOAT,false,0,0);
+ const U={};['res','img','m','time','blink','scr','hov'].forEach(n=>U[n]=g.getUniformLocation(pr,n));
+ const tex=g.createTexture();
+ const start=()=>{g.bindTexture(g.TEXTURE_2D,tex);g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL,true);
+  g.texImage2D(g.TEXTURE_2D,0,g.RGB,g.RGB,g.UNSIGNED_BYTE,img);
+  ['TEXTURE_WRAP_S','TEXTURE_WRAP_T'].forEach(k=>g.texParameteri(g.TEXTURE_2D,g[k],g.CLAMP_TO_EDGE));g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR);
+  g.uniform2f(U.img,img.naturalWidth,img.naturalHeight);
+  let mx=.5,my=.5,tm=.5,tmy=.5,hv=0,th=0,vis=true;
+  addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect();tm=(e.clientX-r.left)/r.width;tmy=1-(e.clientY-r.top)/r.height;th=(tmy>0&&tmy<1)?1:0});
+  new IntersectionObserver(([en])=>vis=en.isIntersecting).observe(cv);
+  const rs=()=>{const dpr=Math.min(devicePixelRatio,1.5);cv.width=cv.clientWidth*dpr;cv.height=cv.clientHeight*dpr;g.viewport(0,0,cv.width,cv.height);g.uniform2f(U.res,cv.width,cv.height)};
+  const ro=new ResizeObserver(rs);ro.observe(cv);rs();
+  const t0=performance.now();
+  const draw=()=>{requestAnimationFrame(draw);if(!vis)return;mx+=(tm-mx)*.08;my+=(tmy-my)*.08;hv+=(th-hv)*.05;
+   g.uniform2f(U.m,mx,my);g.uniform1f(U.time,(performance.now()-t0)/1000);g.uniform1f(U.blink,hero.blink);g.uniform1f(U.scr,hero.scroll);g.uniform1f(U.hov,hv);
+   g.drawArrays(g.TRIANGLE_STRIP,0,4)};draw();
+  $('.hero-media').classList.add('gl');
+ };
+ img.complete&&img.naturalWidth?start():img.addEventListener('load',start,{once:true});
+})();
+
+/* nav: go to section */
+let lenis=null;
+$$('[data-go]').forEach(a=>a.addEventListener('click',e=>{const t=$(a.dataset.go);if(!t)return;e.preventDefault();lenis?lenis.scrollTo(t,{duration:1.6}):t.scrollIntoView({behavior:'smooth'})}));
+
+/* ---------- GSAP ---------- */
+const pre=$('.pre');
+if(!hasG||RM){pre&&pre.remove();}
+else{
+gsap.registerPlugin(ScrollTrigger,ScrambleTextPlugin);
+if(typeof Lenis!=='undefined'){lenis=new Lenis({lerp:.09,smoothWheel:true});lenis.on('scroll',ScrollTrigger.update);gsap.ticker.add(t=>lenis.raf(t*1000));gsap.ticker.lagSmoothing(0);}
+
+/* header hide on scroll down */
+let lastY=0;ScrollTrigger.create({start:0,end:'max',onUpdate:s=>{const y=s.scroll();$('#top-hdr').classList.toggle('hide',y>lastY&&y>300);lastY=y}});
+/* active nav */
+$$('.nav a').forEach(a=>{const t=$(a.dataset.go);ScrollTrigger.create({trigger:t,start:'top 50%',end:'bottom 50%',onToggle:s=>s.isActive&&$$('.nav a').forEach(x=>x.classList.toggle('on',x===a))})});
+
+/* counters */
+const count=(el,dur=1.6)=>{const to=parseFloat(el.dataset.count),dec=+el.dataset.dec||0,suf=el.dataset.suf||'',o={v:0};
+ gsap.to(o,{v:to,duration:dur,ease:'power3.out',onUpdate:()=>{el.textContent=(dec?o.v.toFixed(dec):Math.round(o.v).toLocaleString('en-US'))+suf}})};
+
+/* PRELOADER → HERO INTRO */
+lenis&&lenis.stop();
+const pn=$('.pre-n'),pb=$('.pre-bar i'),po={v:0};
+const intro=gsap.timeline({paused:true,defaults:{ease:'expo.out'}});
+intro.from('.hero-media',{scale:1.25,duration:2.2,ease:'power3.out'},0)
+ .from('.h1 .sp',{yPercent:110,duration:1.4,stagger:.12},.2)
+ .from('.hdr',{yPercent:-120,opacity:0,duration:1.2},.4)
+ .from('.brk',{scale:1.7,opacity:0,duration:1.1,stagger:.1,ease:'power4.out'},.5)
+ .add(()=>$$('.brk .scr').forEach(s=>gsap.to(s,{duration:1.2,scrambleText:{text:s.textContent,chars:'01#%Δ_<>',speed:.6}})),.9)
+ .from('.live',{opacity:0,y:-10,duration:.8},.7)
+ .from('.stats>div',{opacity:0,x:-30,duration:1,stagger:.08},.8)
+ .add(()=>$$('.stats [data-count]').forEach(e=>count(e)),.8)
+ .from('.card',{opacity:0,x:60,duration:1.2},.9)
+ .from('.card .bar i',{scaleX:0,duration:1.6,ease:'power2.inOut'},1.2)
+ .from('.intro>*',{opacity:0,y:30,duration:1,stagger:.1},1)
+ .from('.badge',{scale:0,rotate:-90,duration:1.2},1.1)
+ .from('.marq',{yPercent:100,duration:1},1.2)
+ .add(()=>lenis&&lenis.start(),1);
+gsap.timeline()
+ .to(po,{v:100,duration:1.8,ease:'power2.inOut',onUpdate:()=>{pn.textContent=String(Math.round(po.v)).padStart(3,'0');pb.style.width=po.v+'%'}})
+ .to('.pre-slit',{scaleX:3,transformOrigin:'50% 50%',duration:.5,ease:'power2.in'})
+ .to('.pre-in',{scale:.9,opacity:0,duration:.4},'<.2')
+ .fromTo(pre,{'--rx':'0%','--ry':'0%'},{'--rx':'2%','--ry':'34%',duration:.45,ease:'power3.out'})
+ .to(pre,{'--rx':'160%','--ry':'160%',duration:1.3,ease:'expo.inOut',onStart:()=>intro.play()})
+ .add(()=>pre.remove());
+
+/* blink every few seconds */
+const blink=()=>gsap.timeline({onComplete:()=>gsap.delayedCall(4+Math.random()*4,blink)}).to(hero,{blink:1,duration:.12,ease:'power2.in'}).to(hero,{blink:0,duration:.22,ease:'power2.out'});
+gsap.delayedCall(5,blink);
+
+/* hero scroll */
+gsap.to(hero,{scroll:1,ease:'none',scrollTrigger:{trigger:'.hero',start:'top top',end:'bottom top',scrub:true}});
+if(DESK){
+ gsap.to('.h1 .l1',{xPercent:-18,ease:'none',scrollTrigger:{trigger:'.hero',start:'top top',end:'bottom top',scrub:true}});
+ gsap.to('.h1 .l2',{xPercent:14,ease:'none',scrollTrigger:{trigger:'.hero',start:'top top',end:'bottom top',scrub:true}});
+ gsap.to(['.brk','.card','.stats','.intro'],{y:-120,opacity:0,ease:'none',scrollTrigger:{trigger:'.hero',start:'30% top',end:'bottom top',scrub:true}});
+}
+
+/* generic line reveal for section headings */
+$$('.man .stmt,.vis h2,.thr h2,.cap .h,.uc .h,.cta .big').forEach(h=>{
+ gsap.from($$('.sp',h),{yPercent:110,duration:1.3,ease:'expo.out',stagger:.1,scrollTrigger:{trigger:h,start:'top 80%'}});});
+
+/* manifesto */
+gsap.from('.pill',{width:0,duration:1.4,ease:'expo.inOut',stagger:.2,scrollTrigger:{trigger:'.stmt',start:'top 70%'}});
+gsap.fromTo('.sticker',{rotate:-60,scale:.4,opacity:0},{rotate:-14,scale:1,opacity:1,duration:1.4,ease:'back.out(1.6)',scrollTrigger:{trigger:'.sticker',start:'top 90%'}});
+gsap.to('.sticker',{rotate:40,ease:'none',scrollTrigger:{trigger:'.man',start:'top bottom',end:'bottom top',scrub:true}});
+gsap.from('.inst article',{y:60,opacity:0,duration:1,ease:'power3.out',stagger:.12,scrollTrigger:{trigger:'.inst',start:'top 85%'}});
+
+/* vision: auto sweep before the user drags */
+if(DESK){
+ const sw={v:92};
+ gsap.to(sw,{v:50,ease:'none',onUpdate:()=>{if(!vis.dataset.touched)setP(sw.v)},scrollTrigger:{trigger:'.vis',start:'top 70%',end:'center 45%',scrub:true}});
+}
+gsap.from('.tmp',{scale:0,opacity:0,duration:.8,ease:'back.out(2)',stagger:.15,scrollTrigger:{trigger:'.vis',start:'top 40%'}});
+
+/* hardware */
+const hwT=gsap.timeline({scrollTrigger:{trigger:'.hw',start:'top 75%',end:'center center',scrub:1}});
+hwT.from('.hw .dev',{scale:.75,rotate:-12,opacity:0,ease:'none'},0).from('.hw .glow',{opacity:0,scale:.5,ease:'none'},0);
+gsap.fromTo('.hw .og',{xPercent:-30},{xPercent:-70,ease:'none',scrollTrigger:{trigger:'.hw',start:'top bottom',end:'bottom top',scrub:true}});
+$$('.hw .ln').forEach(l=>{const L=l.getTotalLength();l.style.strokeDasharray=L;l.style.strokeDashoffset=L});
+const hwL=gsap.timeline({scrollTrigger:{trigger:'.hw',start:'top 35%'}});
+hwL.from('.hw .pts circle',{scale:0,transformOrigin:'center',transformBox:'fill-box',duration:.6,stagger:.05,ease:'back.out(3)'})
+ .to('.hw .ln',{strokeDashoffset:0,duration:.9,stagger:.12,ease:'power2.inOut'},'<.2')
+ .from('.co',{opacity:0,y:10,duration:.6,stagger:.12},'<.5')
+ .add(()=>$$('.specs [data-count]').forEach(e=>count(e,1.2)),0);
+gsap.from('.specs>div,.hw .po',{y:40,opacity:0,stagger:.08,duration:.9,ease:'power3.out',scrollTrigger:{trigger:'.specs',start:'top 95%'}});
+
+/* threat response */
+const ft=gsap.timeline({scrollTrigger:{trigger:'.feed',start:'top 65%',end:'bottom 70%',scrub:1}});
+ft.to('.scan',{y:()=>$('.feed').offsetHeight+$('.scan').offsetHeight,ease:'none',duration:1},0)
+  .to('.bx.d',{opacity:1,duration:.05},.3).to('.bx:not(.d)',{opacity:1,duration:.05},.15)
+  .to('.alert',{opacity:1,duration:.1},.7)
+  .to('.tl .prg',{scaleX:1,ease:'none',duration:1},0);
+const sts=$$('.tl .st');
+ScrollTrigger.create({trigger:'.feed',start:'top 65%',end:'bottom 70%',onUpdate:s=>sts.forEach((st,i)=>st.classList.toggle('on',s.progress>=i*.32))});
+ScrollTrigger.create({trigger:'.feed',start:'top 45%',once:true,onEnter:()=>{$$('.bx .scr').forEach(s=>gsap.to(s,{duration:1,scrambleText:{text:s.textContent,chars:'01#%_',speed:.5}}));const m=$('.ms'),o={v:0};gsap.to(o,{v:12,duration:1.2,ease:'power2.out',onUpdate:()=>m.textContent=Math.round(o.v)})}});
+gsap.fromTo('.feed>img',{scale:1.15},{scale:1,ease:'none',scrollTrigger:{trigger:'.feed',start:'top bottom',end:'bottom top',scrub:true}});
+
+/* capabilities */
+gsap.from('.bento .tile',{y:80,opacity:0,duration:1.1,ease:'power3.out',stagger:.1,scrollTrigger:{trigger:'.bento',start:'top 80%'}});
+ScrollTrigger.create({trigger:'.net',start:'top 85%',once:true,onEnter:()=>count($('.net .num'),2)});
+
+/* use cases */
+gsap.from('.pnl',{y:100,opacity:0,duration:1.2,ease:'expo.out',stagger:.12,scrollTrigger:{trigger:'.panels',start:'top 80%'}});
+
+/* numbers */
+$$('.nrow').forEach(r=>{const L=r.classList.contains('L');
+ gsap.from($('.n',r),{xPercent:L?-25:25,opacity:0,duration:1.4,ease:'expo.out',scrollTrigger:{trigger:r,start:'top 80%'}});
+ gsap.from($('.meta',r),{opacity:0,y:20,duration:1,delay:.2,scrollTrigger:{trigger:r,start:'top 80%'}});
+ ScrollTrigger.create({trigger:r,start:'top 75%',once:true,onEnter:()=>$$('[data-count]',r).forEach(e=>count(e,1.8))});});
+gsap.from('.nrow .pt',{width:0,duration:1.4,ease:'expo.inOut',scrollTrigger:{trigger:'.nrow .pt',start:'top 85%'}});
+
+/* CTA */
+gsap.fromTo('.unseen',{backgroundPosition:'50% 20%'},{backgroundPosition:'50% 70%',ease:'none',scrollTrigger:{trigger:'.cta',start:'top bottom',end:'center top',scrub:true}});
+gsap.from('.foot>*',{y:40,opacity:0,stagger:.08,duration:1,ease:'power3.out',scrollTrigger:{trigger:'.foot',start:'top 90%'}});
+gsap.from('.wm-in',{yPercent:60,ease:'none',scrollTrigger:{trigger:'.wm',start:'top bottom',end:'bottom bottom',scrub:true}});
+gsap.from('.eye',{attr:{ry:0},duration:.6,ease:'power2.out',scrollTrigger:{trigger:'.wm',start:'top 85%'}});
+
+addEventListener('load',()=>ScrollTrigger.refresh());
+}
+}
+</script>
+</body>
+</html>
