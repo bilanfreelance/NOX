@@ -295,7 +295,7 @@ button,input{font:inherit;color:inherit;background:none;border:0}
 .cta .big{font-size:calc(300*var(--s));margin-top:calc(14*var(--s))}
 .cta .l1{margin-left:calc(-10*var(--s))}
 .cta .l2{text-align:right;margin-right:calc(-18*var(--s))}
-.unseen{background:linear-gradient(rgba(255,170,80,.28),rgba(255,170,80,.28)),url(assets/cat-front.jpg) 50% 45%/120% auto;background-blend-mode:screen;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:1.5px rgba(255,255,255,.45)}
+.unseen{background:url(assets/unseen.jpg) 50% 50%/100% auto no-repeat;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:1.5px rgba(255,255,255,.55)}
 .cta-row{display:flex;justify-content:space-between;align-items:center;margin-top:calc(40*var(--s));gap:20px;flex-wrap:wrap}
 .cap-f{display:flex;align-items:center;gap:8px;padding:6px 6px 6px calc(24*var(--s));border-radius:999px;width:min(100%,calc(560*var(--s)))}
 .cap-f input{flex:1;font-size:16px;min-height:44px;outline:none}
@@ -841,7 +841,7 @@ $$('.nrow').forEach(r=>{const L=r.classList.contains('L');
 gsap.from('.nrow .pt',{width:0,duration:1.4,ease:'expo.inOut',scrollTrigger:{trigger:'.nrow .pt',start:'top 85%'}});
 
 /* CTA */
-gsap.fromTo('.unseen',{backgroundPosition:'50% 20%'},{backgroundPosition:'50% 70%',ease:'none',scrollTrigger:{trigger:'.cta',start:'top bottom',end:'center top',scrub:true}});
+gsap.fromTo('.unseen',{backgroundPosition:'50% 42%'},{backgroundPosition:'50% 58%',ease:'none',scrollTrigger:{trigger:'.cta',start:'top bottom',end:'center top',scrub:true}});
 gsap.from('.foot>*',{y:40,opacity:0,stagger:.08,duration:1,ease:'power3.out',scrollTrigger:{trigger:'.foot',start:'top 90%'}});
 gsap.from('.wm-in',{yPercent:60,ease:'none',scrollTrigger:{trigger:'.wm',start:'top bottom',end:'bottom bottom',scrub:true}});
 gsap.from('.eye',{attr:{ry:0},duration:.6,ease:'power2.out',scrollTrigger:{trigger:'.wm',start:'top 85%'}});
