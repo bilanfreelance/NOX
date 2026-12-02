@@ -426,8 +426,8 @@ button,input{font:inherit;color:inherit;background:none;border:0}
   <div class="ov-b"></div><div class="ov-t"></div>
   <div class="grid-l" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
   <div class="live glass mono"><i class="dot"></i><span>REC · CAM 07 · <span class="clock">02:17:43</span> · 0.001 LUX</span></div>
-  <div class="brk mono" style="left:calc(530*var(--s));top:calc(280*var(--s))"><div class="chip glass"><i></i><span class="scr">TARGET_L · LOCKED · 98.4%</span></div><svg viewBox="0 0 290 210" fill="none"><path class="brk-c" d="M1 26V1h25M264 1h25v25M289 184v25h-25M26 209H1v-25" stroke="#fff" stroke-opacity=".9" stroke-width="1.5"/><g class="xh"><circle cx="145" cy="105" r="14" stroke="#F59E33" stroke-width="1.2"/><path d="M145 83v6M145 121v6M123 105h6M161 105h6" stroke="#F59E33" stroke-width="1.2"/></g></svg></div>
-  <div class="brk mono" style="left:calc(1171*var(--s));top:calc(280*var(--s))"><div class="chip glass"><i></i><span class="scr">TARGET_R · PUPIL Δ0.3</span></div><svg viewBox="0 0 290 210" fill="none"><path class="brk-c" d="M1 26V1h25M264 1h25v25M289 184v25h-25M26 209H1v-25" stroke="#fff" stroke-opacity=".9" stroke-width="1.5"/><g class="xh"><circle cx="145" cy="105" r="14" stroke="#F59E33" stroke-width="1.2"/><path d="M145 83v6M145 121v6M123 105h6M161 105h6" stroke="#F59E33" stroke-width="1.2"/></g></svg></div>
+  <div class="brk mono" style="left:calc(530*var(--s));top:calc(280*var(--s))"><div class="chip glass"><i></i><span class="scr">TARGET_L · LOCKED · 98.4%</span></div><svg viewBox="0 0 290 210" fill="none"><path class="brk-c" d="M1 26V1h25M264 1h25v25M289 184v25h-25M26 209H1v-25" stroke="#fff" stroke-opacity=".9" stroke-width="1.5"/><circle cx="145" cy="105" r="14" stroke="#F59E33" stroke-width="1.2"/><path d="M145 83v6M145 121v6M123 105h6M161 105h6" stroke="#F59E33" stroke-width="1.2"/></svg></div>
+  <div class="brk mono" style="left:calc(1171*var(--s));top:calc(280*var(--s))"><div class="chip glass"><i></i><span class="scr">TARGET_R · PUPIL Δ0.3</span></div><svg viewBox="0 0 290 210" fill="none"><path class="brk-c" d="M1 26V1h25M264 1h25v25M289 184v25h-25M26 209H1v-25" stroke="#fff" stroke-opacity=".9" stroke-width="1.5"/><circle cx="145" cy="105" r="14" stroke="#F59E33" stroke-width="1.2"/><path d="M145 83v6M145 121v6M123 105h6M161 105h6" stroke="#F59E33" stroke-width="1.2"/></svg></div>
   <div class="stats">
     <div><b data-count="0.001" data-dec="3">0.001</b><span class="mono">LUX · SEES IN DARK</span></div>
     <div><b data-count="40" data-suf="ms">40ms</b><span class="mono">THREAT RESPONSE</span></div>
@@ -690,28 +690,16 @@ let hero={blink:0,scroll:0};
 (function gl(){
  const cv=$('.hero-media canvas'),img=$('.hero-media img');
  const g=cv.getContext('webgl',{antialias:false,premultipliedAlpha:false});if(!g||RM)return;
- /* eye centres + iris radii in texture space (measured from hero-cat.jpg, y up) */
- const EL=[.3473,.6105],ER=[.6919,.6086],RAD=[.058,.064];
  const vs=`attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}`;
- const fs=`precision highp float;varying vec2 v;uniform sampler2D t;uniform vec2 res,img,m,eL,eR,rad,lkL,lkR;uniform float time,blink,scr,hov,dil;
+ const fs=`precision highp float;varying vec2 v;uniform sampler2D t;uniform vec2 res,img,m;uniform float time,blink,scr,hov;
  vec2 S(){float r=res.x/res.y,i=img.x/img.y;return r>i?vec2(1.,i/r):vec2(r/i,1.);}
- /* rotate the eyeball: content inside the iris slides toward the look direction,
-    falling off smoothly to zero at the rim so lids and fur never move */
- vec2 eye(vec2 c,vec2 e,vec2 lk){
-  vec2 q=(c-e)/rad;float r=length(q);
-  float w=smoothstep(1.,.45,r);          /* rigid core, soft feather toward the rim */
-  float p=smoothstep(.75,0.,r);
-  q.x*=1.-dil*.22*p;                     /* pupil dilation near the centre */
-  return e+q*rad-lk*rad*.24*w;}
  void main(){vec2 s=S();vec2 uv=v;uv=(uv-.5)*(1.-scr*.12)+.5;uv.y+=scr*.04;
   vec2 a=vec2(res.x/res.y,1.);float d=distance(uv*a,m*a);float f=smoothstep(.38,0.,d)*hov;
-  uv+=(m-uv)*f*.03;
-  vec2 c=(uv-.5)*s+.5;
-  c=eye(c,eL,lkL);c=eye(c,eR,lkR);
-  float ca=.0006+.0015*f;
+  uv+=(m-uv)*f*.05;
+  vec2 c=(uv-.5)*s+.5;float ca=.0007+.004*f;
   vec3 col=vec3(texture2D(t,c+vec2(ca,0.)).r,texture2D(t,c).g,texture2D(t,c-vec2(ca,0.)).b);
-  float am=smoothstep(.18,.5,col.r-col.b);col+=am*col*(.22+.22*sin(time*1.7));
-  float eyeY=.5+(.61-.5)/s.y;float open=1.-blink;
+  float am=smoothstep(.18,.5,col.r-col.b);col+=am*col*(.25+.25*sin(time*1.7));
+  float eyeY=.5+(.628-.5)/s.y;float open=1.-blink;
   float lid=smoothstep(open*.75,open*.75+.03,abs(v.y-eyeY));col*=1.-lid*blink;
   col*=1.-.25*length((v-.5)*vec2(1.2,1.));
   gl_FragColor=vec4(col,1.);}`;
@@ -720,37 +708,20 @@ let hero={blink:0,scroll:0};
  if(!g.getProgramParameter(pr,g.LINK_STATUS))return;g.useProgram(pr);
  const b=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,b);g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),g.STATIC_DRAW);
  const pl=g.getAttribLocation(pr,'p');g.enableVertexAttribArray(pl);g.vertexAttribPointer(pl,2,g.FLOAT,false,0,0);
- const U={};['res','img','m','time','blink','scr','hov','eL','eR','rad','lkL','lkR','dil'].forEach(n=>U[n]=g.getUniformLocation(pr,n));
+ const U={};['res','img','m','time','blink','scr','hov'].forEach(n=>U[n]=g.getUniformLocation(pr,n));
  const tex=g.createTexture();
- const xh=$$('.brk .xh');
  const start=()=>{g.bindTexture(g.TEXTURE_2D,tex);g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL,true);
   g.texImage2D(g.TEXTURE_2D,0,g.RGB,g.RGB,g.UNSIGNED_BYTE,img);
   ['TEXTURE_WRAP_S','TEXTURE_WRAP_T'].forEach(k=>g.texParameteri(g.TEXTURE_2D,g[k],g.CLAMP_TO_EDGE));g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR);
-  const IW=img.naturalWidth,IH=img.naturalHeight;
-  g.uniform2f(U.img,IW,IH);g.uniform2f(U.eL,...EL);g.uniform2f(U.eR,...ER);g.uniform2f(U.rad,RAD[0],RAD[0]*IW/IH*.98);
+  g.uniform2f(U.img,img.naturalWidth,img.naturalHeight);
   let mx=.5,my=.5,tm=.5,tmy=.5,hv=0,th=0,vis=true;
-  /* gaze target in page px; idle wander when the pointer rests */
-  let gx=innerWidth/2,gy=innerHeight*.6,tx=gx,ty=gy,last=-1e9,nextW=0,dl=0;
-  const lk=[[0,0],[0,0]];
-  addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect();tm=(e.clientX-r.left)/r.width;tmy=1-(e.clientY-r.top)/r.height;th=(tmy>0&&tmy<1)?1:0;tx=e.clientX;ty=e.clientY;last=performance.now()});
+  addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect();tm=(e.clientX-r.left)/r.width;tmy=1-(e.clientY-r.top)/r.height;th=(tmy>0&&tmy<1)?1:0});
   new IntersectionObserver(([en])=>vis=en.isIntersecting).observe(cv);
-  let W=1,H=1;
-  const rs=()=>{const dpr=Math.min(devicePixelRatio,1.5);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;g.viewport(0,0,cv.width,cv.height);g.uniform2f(U.res,cv.width,cv.height)};
+  const rs=()=>{const dpr=Math.min(devicePixelRatio,1.5);cv.width=cv.clientWidth*dpr;cv.height=cv.clientHeight*dpr;g.viewport(0,0,cv.width,cv.height);g.uniform2f(U.res,cv.width,cv.height)};
   const ro=new ResizeObserver(rs);ro.observe(cv);rs();
-  const scr=e=>{const r=W/H,i=IW/IH,s=r>i?[1,i/r]:[r/i,1];return [((e[0]-.5)/s[0]+.5)*W,(1-((e[1]-.5)/s[1]+.5))*H]};
   const t0=performance.now();
-  const draw=()=>{requestAnimationFrame(draw);if(!vis)return;const now=performance.now();
-   if(now-last>2600&&now>nextW){tx=W*(.2+Math.random()*.6);ty=H*(.25+Math.random()*.55);nextW=now+1400+Math.random()*2200}
-   /* fast saccade-like easing toward target */
-   gx+=(tx-gx)*.14;gy+=(ty-gy)*.14;
-   mx+=(tm-mx)*.08;my+=(tmy-my)*.08;hv+=(th-hv)*.05;
-   const top=cv.getBoundingClientRect().top;let near=0;
-   [EL,ER].forEach((e,k)=>{const p=scr(e);const dx=gx-p[0],dy=(gy-top)-p[1];const D=Math.hypot(dx,dy),R=Math.max(W*.32,260);const f=Math.min(1,D/R)/(D||1);
-    lk[k][0]+=(dx*f-lk[k][0])*.35;lk[k][1]+=(-dy*f-lk[k][1])*.35;if(D<W*.14)near=1;
-    if(xh[k])xh[k].setAttribute('transform',`translate(${(lk[k][0]*26).toFixed(1)} ${(-lk[k][1]*22).toFixed(1)})`)});
-   dl+=(near-dl)*.06;
-   g.uniform2f(U.lkL,...lk[0]);g.uniform2f(U.lkR,...lk[1]);g.uniform1f(U.dil,dl);
-   g.uniform2f(U.m,mx,my);g.uniform1f(U.time,(now-t0)/1000);g.uniform1f(U.blink,hero.blink);g.uniform1f(U.scr,hero.scroll);g.uniform1f(U.hov,hv);
+  const draw=()=>{requestAnimationFrame(draw);if(!vis)return;mx+=(tm-mx)*.08;my+=(tmy-my)*.08;hv+=(th-hv)*.05;
+   g.uniform2f(U.m,mx,my);g.uniform1f(U.time,(performance.now()-t0)/1000);g.uniform1f(U.blink,hero.blink);g.uniform1f(U.scr,hero.scroll);g.uniform1f(U.hov,hv);
    g.drawArrays(g.TRIANGLE_STRIP,0,4)};draw();
   $('.hero-media').classList.add('gl');
  };
