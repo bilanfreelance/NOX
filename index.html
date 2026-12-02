@@ -38,7 +38,7 @@ button,input{font:inherit;color:inherit;background:none;border:0}
 .disp{font-family:var(--disp);font-weight:900;letter-spacing:-.04em;line-height:.84;text-transform:uppercase}
 .glass{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(28px);-webkit-backdrop-filter:blur(28px)}
 .wrap{padding-inline:calc(var(--m)*var(--s))}
-.line{display:block;overflow:hidden;padding-bottom:.04em}
+.line{display:block;overflow:hidden;padding:0 .1em .04em;margin:0 -.1em}
 .btn{display:inline-flex;align-items:center;gap:calc(16*var(--s));border-radius:999px;font-weight:600;font-size:calc(16*var(--s));min-height:44px;cursor:pointer;transition:transform .4s cubic-bezier(.2,.8,.2,1)}
 .btn:hover{transform:translateY(-2px)}
 .btn-a{background:var(--a);color:var(--k);padding:calc(8*var(--s)) calc(8*var(--s)) calc(8*var(--s)) calc(26*var(--s))}
@@ -79,9 +79,9 @@ button,input{font:inherit;color:inherit;background:none;border:0}
 .ov-t{position:absolute;left:0;right:0;top:0;height:22%;background:linear-gradient(180deg,rgba(0,0,0,.75),transparent)}
 .grid-l{position:absolute;inset:0;pointer-events:none;display:flex;justify-content:space-between;padding-inline:calc(80*var(--s))}
 .grid-l i{width:1px;background:rgba(255,255,255,.06)}
-.hdr{position:fixed;top:0;left:0;right:0;z-index:60;display:flex;align-items:center;justify-content:space-between;padding:calc(44*var(--s)) calc(80*var(--s)) 0;pointer-events:none;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.hdr{position:fixed;top:0;left:0;right:0;z-index:60;display:flex;align-items:center;justify-content:space-between;padding:calc(44*var(--s)) calc(80*var(--s)) 0;pointer-events:none;transition:top .5s cubic-bezier(.2,.8,.2,1)}
 .hdr>*{pointer-events:auto}
-.hdr.hide{transform:translateY(-140%)}
+.hdr.hide{top:-160px}
 .logo{display:flex;align-items:center;gap:calc(12*var(--s));font:900 calc(32*var(--s))/1 var(--disp);letter-spacing:-.02em}
 .logo svg{width:calc(40*var(--s));min-width:28px}
 .nav{position:absolute;left:50%;transform:translateX(-50%);display:flex;gap:4px;padding:6px;border-radius:999px}
@@ -450,7 +450,7 @@ button,input{font:inherit;color:inherit;background:none;border:0}
     </div>
   </div>
   <div class="badge">
-    <svg viewBox="0 0 150 150" aria-hidden="true"><defs><path id="cp" d="M75 75m-60 0a60 60 0 1 1 120 0a60 60 0 1 1-120 0"/></defs><circle cx="75" cy="75" r="74" fill="none" stroke="rgba(255,255,255,.16)"/><text font-family="Geist Mono" font-size="10.5" letter-spacing="3" fill="#fff"><textPath href="#cp">SCROLL · ENTER THE NIGHT · SCROLL · ENTER THE NIGHT ·</textPath></text></svg>
+    <svg viewBox="0 0 150 150" aria-hidden="true"><defs><path id="cp" d="M75 75m-60 0a60 60 0 1 1 120 0a60 60 0 1 1-120 0"/></defs><circle cx="75" cy="75" r="74" fill="none" stroke="rgba(255,255,255,.16)"/><text font-family="Geist Mono" font-size="10.5" letter-spacing="1" fill="#fff"><textPath href="#cp" textLength="372" lengthAdjust="spacing">SCROLL · ENTER THE NIGHT · SCROLL · ENTER THE NIGHT · </textPath></text></svg>
     <a href="#manifesto" data-go="#manifesto" aria-label="Scroll down">↓</a>
   </div>
   <div class="marq" aria-hidden="true"><div class="marq-t"></div></div>
